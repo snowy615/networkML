@@ -116,3 +116,14 @@ cython_debug/
 .idea/
 .ide
 
+# Project-specific: binary pcap captures (generated at runtime)
+*.pcap
+
+# Project-specific: temp/generated model outputs
+src/temp/
+
+# Local-only directories
+.tmp_pcaps/
+
+# Gemini / agent metadata
+.agents/

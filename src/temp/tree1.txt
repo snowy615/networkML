@@ -1,9 +1,0 @@
-fAA = [];
-fAB = [24];
-fAC = [26, 49];
-fAD = [17];
- when fAC<=26.0  then 0;
- when fAC>26.0 and fAD>17.0  then 2;
- when fAC>26.0 and fAD<=17.0 and fAC<=49.5  then 1;
- when fAC>26.0 and fAD<=17.0 and fAC>49.5 and fAB<=24.5  then 2;
- when fAC>26.0 and fAD<=17.0 and fAC>49.5 and fAB>24.5  then 1;
