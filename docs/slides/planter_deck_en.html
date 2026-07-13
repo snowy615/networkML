@@ -1,0 +1,790 @@
+<title>Planter: In-Network Machine Learning</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --page: #eaedf0;
+    --surface: #ffffff;
+    --surface-2: #eceef1;
+    --ink: #131a22;
+    --ink-dim: #5b6b7a;
+    --ink-mute: #8996a3;
+    --hair: rgba(19,26,34,0.10);
+    --accent: #c96a1f;      /* amber / copper — "signal" */
+    --accent-ink: #ffffff;
+    --accent-2: #0d8a72;    /* teal — "data plane" */
+    --s-blue: #3169b8;
+    --s-amber: #c96a1f;
+    --s-teal: #0d8a72;
+    --good: #0ca30c;
+    --warning: #b3790a;
+    --serious: #c65a34;
+    --critical: #d03b3b;
+    --code-bg: #10151c;
+    --code-ink: #d7e0ea;
+    --shadow: 0 1px 2px rgba(19,26,34,0.06), 0 8px 24px rgba(19,26,34,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10151c;
+      --page: #0b0f14;
+      --surface: #171e28;
+      --surface-2: #1e2733;
+      --ink: #eef2f6;
+      --ink-dim: #9aa7b6;
+      --ink-mute: #6c7a89;
+      --hair: rgba(238,242,246,0.10);
+      --accent: #ff9d3c;
+      --accent-ink: #171008;
+      --accent-2: #35b39e;
+      --s-blue: #5b8fd6;
+      --s-amber: #c9820c;
+      --s-teal: #1f9678;
+      --good: #3fbf3f;
+      --warning: #e0ac2c;
+      --serious: #e37a4f;
+      --critical: #e2593f;
+      --code-bg: #0a0d12;
+      --code-ink: #cfe0d8;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10151c; --page: #0b0f14; --surface: #171e28; --surface-2: #1e2733;
+    --ink: #eef2f6; --ink-dim: #9aa7b6; --ink-mute: #6c7a89; --hair: rgba(238,242,246,0.10);
+    --accent: #ff9d3c; --accent-ink: #171008; --accent-2: #35b39e;
+    --s-blue: #5b8fd6; --s-amber: #c9820c; --s-teal: #1f9678;
+    --good: #3fbf3f; --warning: #e0ac2c; --serious: #e37a4f; --critical: #e2593f;
+    --code-bg: #0a0d12; --code-ink: #cfe0d8;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f5f7; --page: #eaedf0; --surface: #ffffff; --surface-2: #eceef1;
+    --ink: #131a22; --ink-dim: #5b6b7a; --ink-mute: #8996a3; --hair: rgba(19,26,34,0.10);
+    --accent: #c96a1f; --accent-ink: #ffffff; --accent-2: #0d8a72;
+    --s-blue: #3169b8; --s-amber: #c96a1f; --s-teal: #0d8a72;
+    --good: #0ca30c; --warning: #b3790a; --serious: #c65a34; --critical: #d03b3b;
+    --code-bg: #10151c; --code-ink: #d7e0ea;
+    --shadow: 0 1px 2px rgba(19,26,34,0.06), 0 8px 24px rgba(19,26,34,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .display {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, Cambria, serif;
+    text-wrap: balance;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  }
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.4em;
+    height: 1px;
+    background: var(--accent);
+    display: inline-block;
+  }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- deck shell ---------- */
+  .deck {
+    scroll-snap-type: y proximity;
+    overflow-y: auto;
+    height: 100vh;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .slide { scroll-margin-top: 0; }
+  }
+  .slide {
+    scroll-snap-align: start;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px) clamp(20px, 8vw, 120px);
+    position: relative;
+    border-bottom: 1px solid var(--hair);
+    background: var(--bg);
+  }
+  .slide-inner { max-width: 1080px; width: 100%; margin: 0 auto; }
+  .slide-num {
+    position: absolute;
+    bottom: clamp(16px, 3vw, 32px);
+    left: clamp(20px, 8vw, 120px);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--ink-mute);
+    letter-spacing: 0.05em;
+  }
+
+  /* ---------- nav rail ---------- */
+  .rail {
+    position: fixed;
+    right: clamp(10px, 2.4vw, 28px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+  }
+  .rail button {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-mute);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .rail button[aria-current="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.35);
+  }
+  .navbtns {
+    position: fixed;
+    right: clamp(10px, 2.4vw, 28px);
+    bottom: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 20;
+  }
+  .navbtns button {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    background: var(--surface);
+    color: var(--ink-dim);
+    border: 1px solid var(--hair);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .navbtns button:hover { color: var(--ink); border-color: var(--accent); }
+
+  /* ---------- reusable bits ---------- */
+  .kicker-title { display: flex; flex-direction: column; gap: 14px; margin-bottom: clamp(24px, 4vw, 48px); }
+  .kicker-title h2 { font-size: clamp(1.6rem, 3.4vw, 2.35rem); }
+  .lede { color: var(--ink-dim); font-size: 1.05rem; max-width: 62ch; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat .value { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .label { font-size: 0.85rem; color: var(--ink-dim); }
+
+  .pipeline { display: flex; align-items: stretch; gap: 0; margin-top: 8px; }
+  .pipeline .stage {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    padding: 18px 18px 16px;
+    position: relative;
+  }
+  .pipeline .stage + .stage { margin-left: 34px; }
+  .pipeline .stage::before {
+    content: "→";
+    position: absolute;
+    left: -30px; top: 50%; transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 1.3rem;
+  }
+  .pipeline .stage .tag { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--accent); letter-spacing: 0.06em; }
+  .pipeline .stage h3 { font-size: 1.05rem; margin-top: 6px; }
+  .pipeline .stage p { color: var(--ink-dim); font-size: 0.88rem; margin: 8px 0 0; }
+  @media (max-width: 820px) {
+    .pipeline { flex-direction: column; }
+    .pipeline .stage + .stage { margin-left: 0; margin-top: 30px; }
+    .pipeline .stage::before { content: "↓"; left: 50%; top: -26px; transform: translateX(-50%); }
+  }
+
+  .data-table { font-size: 0.92rem; }
+  .data-table th, .data-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  .data-table th { font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-mute); font-weight: 500; }
+  .data-table td.num { font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.03em;
+    padding: 3px 10px; border-radius: 999px; border: 1px solid var(--hair);
+    background: var(--surface-2); color: var(--ink-dim);
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .pill.good { color: var(--good); } .pill.good .dot { background: var(--good); }
+  .pill.warning { color: var(--warning); } .pill.warning .dot { background: var(--warning); }
+  .pill.serious { color: var(--serious); } .pill.serious .dot { background: var(--serious); }
+  .pill.critical { color: var(--critical); } .pill.critical .dot { background: var(--critical); }
+
+  code, .codeblock {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  }
+  .codeblock {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .codeblock .cm { color: #8996a3; }
+  .codeblock .amber { color: #f2a53c; }
+
+  ul.plain, ol.plain { margin: 0; padding: 0; list-style: none; }
+  .num-list { display: flex; flex-direction: column; gap: 14px; }
+  .num-list li { display: flex; gap: 14px; align-items: flex-start; }
+  .num-list .n {
+    font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--accent);
+    background: var(--surface-2); border: 1px solid var(--hair); border-radius: 6px;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px;
+  }
+
+  .bug-row { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hair); align-items: start; }
+  .bug-row:last-child { border-bottom: none; }
+  .bug-row .idx { font-family: ui-monospace, monospace; color: var(--ink-mute); font-size: 0.82rem; padding-top: 2px; }
+  .bug-row .what { font-weight: 600; font-size: 0.95rem; }
+  .bug-row .cause { color: var(--ink-dim); font-size: 0.86rem; margin-top: 3px; }
+  .bug-row .fix { font-size: 0.86rem; }
+  .bug-row .fix .mono { color: var(--accent-2); }
+  .bug-row.hero { background: color-mix(in srgb, var(--critical) 8%, transparent); border-radius: 10px; padding: 14px 12px; border-bottom: none; margin-top: 6px;}
+
+  /* chart */
+  .chart-wrap { margin-top: 26px; }
+  .legend { display: flex; gap: 22px; margin-bottom: 14px; flex-wrap: wrap; }
+  .legend .item { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--ink-dim); }
+  .legend .sw { width: 11px; height: 11px; border-radius: 3px; }
+  .bars { display: flex; flex-direction: column; gap: 22px; }
+  .bar-group { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 14px; }
+  .bar-group .glabel { font-size: 0.88rem; color: var(--ink-dim); }
+  .bar-set { display: flex; flex-direction: column; gap: 5px; }
+  .bar-track { display: grid; grid-template-columns: 1fr 46px; align-items: center; gap: 8px; height: 15px; }
+  .bar-fill-wrap { background: var(--surface-2); border-radius: 4px; height: 8px; position: relative; }
+  .bar-fill { height: 8px; border-radius: 4px; position: relative; }
+  .bar-track .val { font-variant-numeric: tabular-nums; font-size: 0.76rem; color: var(--ink-mute); text-align: right; }
+
+  .verdict-grid { display: flex; flex-direction: column; gap: 0; }
+  .verdict-row { display: grid; grid-template-columns: 200px 130px 1fr; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .verdict-row:last-child { border-bottom: none; }
+  .verdict-row .dim { font-weight: 600; font-size: 0.94rem; }
+  .verdict-row .note { color: var(--ink-dim); font-size: 0.88rem; }
+  @media (max-width: 760px) {
+    .verdict-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+
+  .quote-block { border-left: 3px solid var(--accent); padding-left: 18px; color: var(--ink-dim); font-size: 1.02rem; }
+
+  .footer-refs { color: var(--ink-mute); font-size: 0.82rem; line-height: 1.9; }
+  .footer-refs .mono { color: var(--ink-dim); }
+
+  .hero-title { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.06; }
+  .hero-sub { margin-top: 18px; color: var(--ink-dim); font-size: 1.1rem; max-width: 56ch; }
+  .hero-meta { margin-top: 40px; display: flex; gap: 28px; flex-wrap: wrap; }
+  .hero-meta .m { display: flex; flex-direction: column; gap: 2px; }
+  .hero-meta .m .k { font-family: ui-monospace, monospace; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+  .hero-meta .m .v { font-size: 0.92rem; color: var(--ink-dim); }
+
+  .agenda-list { display: flex; flex-direction: column; }
+  .agenda-item { display: grid; grid-template-columns: 50px 1fr 130px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .agenda-item:first-child { border-top: 1px solid var(--hair); }
+  .agenda-item .aidx { font-family: ui-monospace, monospace; color: var(--accent); font-size: 0.85rem; }
+  .agenda-item .atitle { font-size: 1.1rem; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
+  .agenda-item .apart { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.06em; text-align: right; }
+
+  .diagram { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 30px; flex-wrap: wrap; }
+  .box { border: 1px solid var(--hair); background: var(--surface); border-radius: 12px; padding: 16px 20px; text-align: center; box-shadow: var(--shadow); }
+  .box .t { font-size: 0.92rem; font-weight: 600; }
+  .box .s { font-size: 0.76rem; color: var(--ink-mute); margin-top: 2px; }
+  .arrow { color: var(--accent-2); font-size: 1.4rem; }
+  .arrow-label { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--ink-mute); }
+  .versus { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+  .print-hint { display: none; }
+</style>
+
+<div class="deck" id="deck">
+
+  <!-- 1. TITLE -->
+  <section class="slide" id="s1" data-title="Cover">
+    <div class="slide-inner">
+      <div class="eyebrow">IN-NETWORK MACHINE LEARNING · BRIEFING</div>
+      <h1 class="hero-title" style="margin-top:18px;">Planter: Compiling Machine<br>Learning Into the Switch Data Plane</h1>
+      <p class="hero-sub">A technical walkthrough, a full local reproduction log, and a feasibility read on using it for low-latency risk controls in quantitative trading.</p>
+      <div class="hero-meta">
+        <div class="m"><span class="k">Source project</span><span class="v mono">In-Network-Machine-Learning/Planter</span></div>
+        <div class="m"><span class="k">Paper</span><span class="v">SIGCOMM CCR, 2024</span></div>
+        <div class="m"><span class="k">Reproduced on</span><span class="v">Ubuntu 25.10 · Docker · BMv2</span></div>
+        <div class="m"><span class="k">Result</span><span class="v" style="color:var(--good)">97.78% switch-side inference accuracy</span></div>
+      </div>
+    </div>
+    <div class="slide-num mono">01 / 14</div>
+  </section>
+
+  <!-- 2. AGENDA -->
+  <section class="slide" id="s2" data-title="Agenda">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Agenda</div>
+        <h2>Four things, in order</h2>
+      </div>
+      <div class="agenda-list">
+        <div class="agenda-item"><span class="aidx mono">01</span><span class="atitle">Why put ML inside a switch at all</span><span class="apart">Context</span></div>
+        <div class="agenda-item"><span class="aidx mono">02</span><span class="atitle">How Planter works, and what it can't do</span><span class="apart">Technology</span></div>
+        <div class="agenda-item"><span class="aidx mono">03</span><span class="atitle">Local reproduction: setup, bugs, final result</span><span class="apart">Practice</span></div>
+        <div class="agenda-item"><span class="aidx mono">04</span><span class="atitle">Fit for low-latency risk controls in quant trading?</span><span class="apart">Application</span></div>
+      </div>
+    </div>
+    <div class="slide-num mono">02 / 14</div>
+  </section>
+
+  <!-- 3. WHY -->
+  <section class="slide" id="s3" data-title="Context">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Context · Why</div>
+        <h2>Inference doesn't have to leave the forwarding path</h2>
+        <p class="lede">A programmable switch (P4 / Tofino / BMv2, and similar) already runs match-action table lookups on every packet it forwards. Turn a trained model into one of those tables, and "inference" happens for free on a path the packet was going to take anyway.</p>
+      </div>
+      <div class="diagram">
+        <div class="versus">
+          <div class="box"><div class="t">Client / probe</div><div class="s">emits feature data</div></div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="versus">
+          <div class="box" style="border-color:var(--critical); opacity:0.85"><div class="t">Switch (forwarding only)</div><div class="s">forwards, doesn't decide</div></div>
+          <span class="arrow-label">+ round trip to a server</span>
+        </div>
+        <span class="arrow">→</span>
+        <div class="versus">
+          <div class="box"><div class="t">Inference server</div><div class="s">CPU/GPU decision, µs–ms</div></div>
+        </div>
+      </div>
+      <div class="diagram" style="margin-top:14px;">
+        <div class="box" style="border-color:var(--good)"><div class="t">Switch (Planter-compiled tables)</div><div class="s">classifies while forwarding — nanoseconds, zero extra hops</div></div>
+      </div>
+    </div>
+    <div class="slide-num mono">03 / 14</div>
+  </section>
+
+  <!-- 4. WHAT IS PLANTER -->
+  <section class="slide" id="s4" data-title="What Planter is">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Technology · Definition</div>
+        <h2>What Planter is</h2>
+        <p class="lede">A "one-click" in-network ML compiler: give it a config file and a dataset, and it trains the model, converts it into match-action table entries, generates P4 code, compiles it, and deploys it to a programmable device — end to end.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">Supported models</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">Decision Tree · Random Forest · XGBoost · SVM · Naive Bayes · K-Means · KNN · PCA · Autoencoder · a simple Neural Net</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">Supported targets</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">BMv2 (software emulation) · Intel Tofino · NVIDIA Spectrum · Xilinx Alveo U280 FPGA · t4p4s, and more</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">Supported use cases</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">Standard classification · Anomaly detection (IP 5-tuple) · Performance-optimized mode · Standard UDP/ASCII payload parsing</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">04 / 14</div>
+  </section>
+
+  <!-- 5. WORKFLOW -->
+  <section class="slide" id="s5" data-title="Workflow">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Technology · Workflow</div>
+        <h2>A three-stage pipeline</h2>
+      </div>
+      <div class="pipeline">
+        <div class="stage">
+          <div class="tag">STAGE 1</div>
+          <h3>Train &amp; Convert</h3>
+          <p><span class="mono" style="color:var(--accent-2)">table_generator.py</span> trains the model with sklearn, then turns split conditions, cluster boundaries, etc. into match-action entries, registers, and constants.</p>
+        </div>
+        <div class="stage">
+          <div class="tag">STAGE 2</div>
+          <h3>Generate P4</h3>
+          <p><span class="mono" style="color:var(--accent-2)">p4_generator.py</span> assembles the parser, shared logic, and model-specific logic into a compilable <span class="mono">.p4</span> file.</p>
+        </div>
+        <div class="stage">
+          <div class="tag">STAGE 3</div>
+          <h3>Compile, Deploy &amp; Test</h3>
+          <p><span class="mono" style="color:var(--accent-2)">p4c</span> compiles it, entries load onto the real or emulated device, and test traffic checks the result against sklearn.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">05 / 14</div>
+  </section>
+
+  <!-- 6. OUR SETUP -->
+  <section class="slide" id="s6" data-title="Reproduction: environment">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Practice · Local reproduction</div>
+        <h2>Why it doesn't just run</h2>
+        <p class="lede">Planter targets an environment from several years ago: Python dependencies pinned to circa-2020 versions, and a P4 toolchain (p4c / BMv2 / mininet) that expects to be built from source on Ubuntu 20.04. This machine runs a brand-new Ubuntu 25.10 — at least three major versions apart on every axis.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:12px;">Track 1: Python venv</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">Python 3.12 virtualenv, dropping the requirements.txt pins (numpy 1.19, torch 1.4, …) for each package's latest compatible release. Covers training, table generation, and P4 codegen — no real switch needed.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:12px;">Track 2: Docker toolchain image</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">Built on top of the official <span class="mono">p4lang/behavioral-model</span> + <span class="mono">p4lang/p4c</span> images (Ubuntu 20.04), with mininet and Open vSwitch added — sidesteps compiling this whole stack from source on a new OS.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">06 / 14</div>
+  </section>
+
+  <!-- 7. BUGS -->
+  <section class="slide" id="s7" data-title="Issues fixed">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Practice · Issues fixed</div>
+        <h2>Seven environment issues, end to end</h2>
+      </div>
+      <div class="card" style="padding: 6px 24px;">
+        <div class="bug-row">
+          <div class="idx">01</div>
+          <div><div class="what">pandas positional indexing broke</div><div class="cause">57 call sites used <span class="mono">.max()[0]</span>, unsupported on pandas 2.x/3.x</div></div>
+          <div class="fix">Bulk-replaced with <span class="mono">.iloc[0]</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">02</div>
+          <div><div class="what">p4c wouldn't start</div><div class="cause">missing <span class="mono">libboost_iostreams.so.1.71.0</span></div></div>
+          <div class="fix">Installed <span class="mono">libboost-iostreams1.71.0</span> in the image</div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">03</div>
+          <div><div class="what">mininet had only Python 2 bindings</div><div class="cause">Ubuntu 20.04's <span class="mono">mininet</span> apt package is that old</div></div>
+          <div class="fix">Built mininet's Python 3 bindings + <span class="mono">mnexec</span> from source</div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">04</div>
+          <div><div class="what">Missing psutil</div><div class="cause">the switch control script uses it to poll port state</div></div>
+          <div class="fix"><span class="mono">pip install psutil</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">05</div>
+          <div><div class="what">Namespace package collision</div><div class="cause">two stray <span class="mono">__init__.py</span> files shadowed the <span class="mono">google.protobuf</span> / <span class="mono">p4.tmp</span> submodules</div></div>
+          <div class="fix">Deleted both files, restoring namespace-package merging</div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">06</div>
+          <div><div class="what">protobuf version mismatch</div><div class="cause">p4runtime's generated code predates protoc 3.19; protobuf 5.x refuses to load it</div></div>
+          <div class="fix">Downgraded to <span class="mono">protobuf==3.20.3</span></div>
+        </div>
+        <div class="bug-row hero">
+          <div class="idx" style="color:var(--critical)">07</div>
+          <div><div class="what" style="color:var(--critical)">Root cause · every switch prediction was wrong</div><div class="cause"><span class="mono">simple_switch_grpc</span> was built without Thrift support, so table entries never actually loaded</div></div>
+          <div class="fix">Switched to <span class="mono">simple_switch</span> (Thrift-enabled, same image)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">07 / 14</div>
+  </section>
+
+  <!-- 8. DEEP DIVE -->
+  <section class="slide" id="s8" data-title="Root-cause trace">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Practice · Root-cause trace</div>
+        <h2>Tracing "every prediction was class 0"</h2>
+        <p class="lede">This one was deceptive: nothing in the pipeline errored, mininet booted fine, the switch forwarded packets fine — it just always classified as class 0, pinned at 28.9% accuracy (exactly the base rate of class 0 in the test set).</p>
+      </div>
+      <div class="num-list">
+        <li><span class="n mono">1</span><span>Accuracy was suspiciously stable — bit-for-bit 28.9% on every rerun, which rules out a timing race as the cause.</span></li>
+        <li><span class="n mono">2</span><span>Switch log showed every match table returning <span class="mono" style="color:var(--critical)">miss</span>, falling through to the default action — meaning entries were never loaded at all.</span></li>
+        <li><span class="n mono">3</span><span>The entry-loading script's own output read: <span class="mono" style="color:var(--critical)">Could not connect to thrift client on port 9090</span>.</span></li>
+        <li><span class="n mono">4</span><span>Ran <span class="mono">simple_switch_grpc</span> standalone to reproduce it in isolation — the log gave the exact reason: <span class="mono" style="color:var(--critical)">this target was compiled without Thrift support</span>.</span></li>
+        <li><span class="n mono">5</span><span>Swapped in <span class="mono" style="color:var(--good)">simple_switch</span> (the non-grpc build, same image) — Thrift came up cleanly and entries loaded.</span></li>
+      </div>
+    </div>
+    <div class="slide-num mono">08 / 14</div>
+  </section>
+
+  <!-- 9. RESULTS -->
+  <section class="slide" id="s9" data-title="Final result">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Practice · Final result</div>
+        <h2>Three validation layers, zero drift</h2>
+        <p class="lede">Test subject: Random Forest (5 trees, depth 4) on the Iris dataset, 4 features, 45 test samples. The three layers represent "the model itself," "the table-based pipeline in theory," and "the real switch, measured."</p>
+      </div>
+      <div class="grid-3" style="margin-bottom: 8px;">
+        <div class="card stat"><span class="value">97.78%</span><span class="label">accuracy, identical across all three layers</span></div>
+        <div class="card stat"><span class="value" style="color:var(--good)">1.000</span><span class="label">switch vs. sklearn, per-sample agreement</span></div>
+        <div class="card stat"><span class="value">225+</span><span class="label">exact-match table entries loaded onto the switch</span></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="legend">
+          <span class="item"><span class="sw" style="background:var(--s-blue)"></span>① sklearn (host)</span>
+          <span class="item"><span class="sw" style="background:var(--s-amber)"></span>② table pipeline (theoretical)</span>
+          <span class="item"><span class="sw" style="background:var(--s-teal)"></span>③ real switch (measured)</span>
+        </div>
+        <div class="bars" id="f1chart"></div>
+      </div>
+    </div>
+    <div class="slide-num mono">09 / 14</div>
+  </section>
+
+  <!-- 10. TRADING OPPORTUNITY -->
+  <section class="slide" id="s10" data-title="Quant trading: the opening">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Application · The opening</div>
+        <h2>Where this could plausibly fit in quant trading</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px; color:var(--good)">✓ Pre-trade risk / circuit breakers</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">Flag price spikes or anomalous order patterns right at the network layer and drop/throttle on a hit — no round trip to a server needed. Fits the "tick-to-trade" push for nanosecond response times.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px; color:var(--good)">✓ Market-data pre-filtering</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">Simple rule-based classification/prioritization of traffic between the exchange and the strategy server, keeping irrelevant feed data off the wire and out of the processing queue.</p>
+        </div>
+      </div>
+      <p class="quote-block" style="margin-top:28px;">The core argument: what's saved isn't the computation — it's the server hop itself. The packet was crossing the switch anyway; one more table lookup adds essentially no latency.</p>
+    </div>
+    <div class="slide-num mono">10 / 14</div>
+  </section>
+
+  <!-- 11. TRADING LIMITS -->
+  <section class="slide" id="s11" data-title="Quant trading: the limits">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Application · The limits</div>
+        <h2>Three real problems</h2>
+      </div>
+      <div class="num-list">
+        <li><span class="n mono">1</span><span><strong>Order generation doesn't live here.</strong> Real HFT order logic runs on FPGA NICs (kernel bypass + custom logic). A switch model only tags things on the forwarding path — it's not built to construct new outbound orders.</span></li>
+        <li><span class="n mono">2</span><span><strong>Model complexity has a low ceiling.</strong> Only shallow, discretizable models compile — trees, SVM, Naive Bayes — with features quantized to integers to fit limited SRAM/TCAM. The model we ran had just 4 features and 5 trees at depth 4.</span></li>
+        <li><span class="n mono">3</span><span><strong>Precision falls short.</strong> Real trading signals typically need floating-point precision and richer time-series features, which don't map cleanly onto a switch.</span></li>
+      </div>
+    </div>
+    <div class="slide-num mono">11 / 14</div>
+  </section>
+
+  <!-- 12. VERDICT -->
+  <section class="slide" id="s12" data-title="Verdict">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Application · Verdict</div>
+        <h2>A supporting role, not an alpha engine</h2>
+      </div>
+      <div class="verdict-grid">
+        <div class="verdict-row">
+          <div class="dim">Latency advantage</div>
+          <div><span class="pill good"><span class="dot"></span>Holds up</span></div>
+          <div class="note">Removes a server round trip; nanosecond-scale gain in principle, direction is sound.</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">Model complexity fit</div>
+          <div><span class="pill critical"><span class="dot"></span>Poor fit</span></div>
+          <div class="note">Only shallow, discretizable models — can't carry the complexity of a real strategy signal.</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">Numeric precision</div>
+          <div><span class="pill critical"><span class="dot"></span>Poor fit</span></div>
+          <div class="note">Table lookups are integer-quantized, not floating point.</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">Order-path integration</div>
+          <div><span class="pill serious"><span class="dot"></span>Not applicable</span></div>
+          <div class="note">Industry practice is FPGA NICs; a switch doesn't sit on the order path.</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">Auxiliary risk / circuit breaker</div>
+          <div><span class="pill good"><span class="dot"></span>Viable</span></div>
+          <div class="note">Simple rule-based anomaly detection, drop/throttle on a hit, manageable cost to deploy.</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">Production maturity</div>
+          <div><span class="pill warning"><span class="dot"></span>Research-stage</span></div>
+          <div class="note">Mostly academic proof-of-concept today; still a distance from a production trading system.</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">12 / 14</div>
+  </section>
+
+  <!-- 13. HOW TO REPRODUCE -->
+  <section class="slide" id="s13" data-title="Reproduce it">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Appendix · Reproduce it</div>
+        <h2>Run it yourself</h2>
+      </div>
+      <div class="codeblock"><span class="cm"># 1. Python-only pipeline (train + table gen + P4 codegen, no real switch)</span>
+python3.12 -m venv venv &amp;&amp; source venv/bin/activate
+pip install -r src/configs/requirements_pip3.txt  <span class="cm"># version pins relaxed</span>
+python3 Planter.py -m
+
+<span class="cm"># 2. Full pipeline (real BMv2 switch test included)</span>
+docker build -t planter-bmv2:latest -f Dockerfile.planter .
+docker run -d --name planter-test --privileged --network host --pid host \
+  -v $PWD:$PWD -w $PWD planter-bmv2:latest sleep infinity
+docker exec planter-test service openvswitch-switch start
+docker exec -i planter-test python3 Planter.py -m</div>
+      <p style="color:var(--ink-dim); font-size:0.9rem; margin-top:14px;">Full bug-by-bug detail, exact commands, and root-cause writeups live in <span class="mono" style="color:var(--accent-2)">SETUP_NOTES.md</span> at the repo root.</p>
+    </div>
+    <div class="slide-num mono">13 / 14</div>
+  </section>
+
+  <!-- 14. REFERENCES -->
+  <section class="slide" id="s14" data-title="References">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Appendix · References</div>
+        <h2>Citations &amp; further reading</h2>
+      </div>
+      <div class="footer-refs">
+        <div>Zheng, C. et al. <span class="mono">"Planter: Rapid Prototyping of In-Network Machine Learning Inference"</span>, ACM SIGCOMM Computer Communication Review, 2024.</div>
+        <div>Zheng, C. et al. <span class="mono">"Automating In-Network Machine Learning"</span>, arXiv:2205.08824, 2022.</div>
+        <div>Zheng, C. &amp; Zilberman, N. <span class="mono">"Planter: seeding trees within switches"</span>, SIGCOMM'21 Poster &amp; Demo, 2021.</div>
+        <div style="margin-top: 14px;">Repository: <span class="mono">github.com/In-Network-Machine-Learning/Planter</span></div>
+        <div>Local reproduction log: <span class="mono">SETUP_NOTES.md</span> in this repo</div>
+      </div>
+    </div>
+    <div class="slide-num mono">14 / 14</div>
+  </section>
+
+</div>
+
+<nav class="rail" id="rail" aria-label="Slide navigation"></nav>
+<div class="navbtns">
+  <button id="prevBtn" aria-label="Previous slide">↑</button>
+  <button id="nextBtn" aria-label="Next slide">↓</button>
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var rail = document.getElementById('rail');
+  var deck = document.getElementById('deck');
+
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', (i + 1) + '. ' + (s.dataset.title || ''));
+    b.addEventListener('click', function () { s.scrollIntoView({ behavior: 'smooth' }); });
+    rail.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(rail.children);
+
+  var current = 0;
+  function setCurrent(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    dots.forEach(function (d, j) { d.setAttribute('aria-current', j === current ? 'true' : 'false'); });
+  }
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting && e.intersectionRatio > 0.55) {
+        setCurrent(slides.indexOf(e.target));
+      }
+    });
+  }, { threshold: [0.55] });
+  slides.forEach(function (s) { io.observe(s); });
+  setCurrent(0);
+
+  document.getElementById('prevBtn').addEventListener('click', function () {
+    slides[Math.max(0, current - 1)].scrollIntoView({ behavior: 'smooth' });
+  });
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    slides[Math.min(slides.length - 1, current + 1)].scrollIntoView({ behavior: 'smooth' });
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      slides[Math.min(slides.length - 1, current + 1)].scrollIntoView({ behavior: 'smooth' }); e.preventDefault();
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      slides[Math.max(0, current - 1)].scrollIntoView({ behavior: 'smooth' }); e.preventDefault();
+    }
+  });
+
+  /* ---- F1 comparison chart (per-class, 3 validation layers) ---- */
+  var data = [
+    { cls: 'Class 0 · Setosa', support: 13, vals: [1.0000, 1.0000, 1.0000] },
+    { cls: 'Class 1 · Versicolor', support: 21, vals: [0.9500, 0.9756, 0.9756] },
+    { cls: 'Class 2 · Virginica', support: 11, vals: [0.9167, 0.9565, 0.9565] }
+  ];
+  var colorVars = ['--s-blue', '--s-amber', '--s-teal'];
+  var root = document.documentElement;
+  function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+
+  var chart = document.getElementById('f1chart');
+  data.forEach(function (row) {
+    var group = document.createElement('div');
+    group.className = 'bar-group';
+    var label = document.createElement('div');
+    label.className = 'glabel';
+    label.textContent = row.cls + ' (n=' + row.support + ')';
+    var set = document.createElement('div');
+    set.className = 'bar-set';
+    row.vals.forEach(function (v, i) {
+      var track = document.createElement('div');
+      track.className = 'bar-track';
+      var fillWrap = document.createElement('div');
+      fillWrap.className = 'bar-fill-wrap';
+      var fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.width = (v * 100).toFixed(1) + '%';
+      fill.style.background = 'var(' + colorVars[i] + ')';
+      fillWrap.appendChild(fill);
+      var val = document.createElement('div');
+      val.className = 'val mono';
+      val.textContent = v.toFixed(3);
+      track.appendChild(fillWrap);
+      track.appendChild(val);
+      set.appendChild(track);
+    });
+    group.appendChild(label);
+    group.appendChild(set);
+    chart.appendChild(group);
+  });
+})();
+</script>

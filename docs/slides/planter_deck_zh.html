@@ -1,0 +1,790 @@
+<title>Planter：网内机器学习技术解析</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --page: #eaedf0;
+    --surface: #ffffff;
+    --surface-2: #eceef1;
+    --ink: #131a22;
+    --ink-dim: #5b6b7a;
+    --ink-mute: #8996a3;
+    --hair: rgba(19,26,34,0.10);
+    --accent: #c96a1f;      /* amber / copper — "signal" */
+    --accent-ink: #ffffff;
+    --accent-2: #0d8a72;    /* teal — "data plane" */
+    --s-blue: #3169b8;
+    --s-amber: #c96a1f;
+    --s-teal: #0d8a72;
+    --good: #0ca30c;
+    --warning: #b3790a;
+    --serious: #c65a34;
+    --critical: #d03b3b;
+    --code-bg: #10151c;
+    --code-ink: #d7e0ea;
+    --shadow: 0 1px 2px rgba(19,26,34,0.06), 0 8px 24px rgba(19,26,34,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10151c;
+      --page: #0b0f14;
+      --surface: #171e28;
+      --surface-2: #1e2733;
+      --ink: #eef2f6;
+      --ink-dim: #9aa7b6;
+      --ink-mute: #6c7a89;
+      --hair: rgba(238,242,246,0.10);
+      --accent: #ff9d3c;
+      --accent-ink: #171008;
+      --accent-2: #35b39e;
+      --s-blue: #5b8fd6;
+      --s-amber: #c9820c;
+      --s-teal: #1f9678;
+      --good: #3fbf3f;
+      --warning: #e0ac2c;
+      --serious: #e37a4f;
+      --critical: #e2593f;
+      --code-bg: #0a0d12;
+      --code-ink: #cfe0d8;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10151c; --page: #0b0f14; --surface: #171e28; --surface-2: #1e2733;
+    --ink: #eef2f6; --ink-dim: #9aa7b6; --ink-mute: #6c7a89; --hair: rgba(238,242,246,0.10);
+    --accent: #ff9d3c; --accent-ink: #171008; --accent-2: #35b39e;
+    --s-blue: #5b8fd6; --s-amber: #c9820c; --s-teal: #1f9678;
+    --good: #3fbf3f; --warning: #e0ac2c; --serious: #e37a4f; --critical: #e2593f;
+    --code-bg: #0a0d12; --code-ink: #cfe0d8;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f5f7; --page: #eaedf0; --surface: #ffffff; --surface-2: #eceef1;
+    --ink: #131a22; --ink-dim: #5b6b7a; --ink-mute: #8996a3; --hair: rgba(19,26,34,0.10);
+    --accent: #c96a1f; --accent-ink: #ffffff; --accent-2: #0d8a72;
+    --s-blue: #3169b8; --s-amber: #c96a1f; --s-teal: #0d8a72;
+    --good: #0ca30c; --warning: #b3790a; --serious: #c65a34; --critical: #d03b3b;
+    --code-bg: #10151c; --code-ink: #d7e0ea;
+    --shadow: 0 1px 2px rgba(19,26,34,0.06), 0 8px 24px rgba(19,26,34,0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .display {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, Cambria, serif;
+    text-wrap: balance;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  }
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.4em;
+    height: 1px;
+    background: var(--accent);
+    display: inline-block;
+  }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- deck shell ---------- */
+  .deck {
+    scroll-snap-type: y proximity;
+    overflow-y: auto;
+    height: 100vh;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .slide { scroll-margin-top: 0; }
+  }
+  .slide {
+    scroll-snap-align: start;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 96px) clamp(20px, 8vw, 120px);
+    position: relative;
+    border-bottom: 1px solid var(--hair);
+    background: var(--bg);
+  }
+  .slide-inner { max-width: 1080px; width: 100%; margin: 0 auto; }
+  .slide-num {
+    position: absolute;
+    bottom: clamp(16px, 3vw, 32px);
+    left: clamp(20px, 8vw, 120px);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--ink-mute);
+    letter-spacing: 0.05em;
+  }
+
+  /* ---------- nav rail ---------- */
+  .rail {
+    position: fixed;
+    right: clamp(10px, 2.4vw, 28px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+  }
+  .rail button {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-mute);
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .rail button[aria-current="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.35);
+  }
+  .navbtns {
+    position: fixed;
+    right: clamp(10px, 2.4vw, 28px);
+    bottom: 20px;
+    display: flex;
+    gap: 8px;
+    z-index: 20;
+  }
+  .navbtns button {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    background: var(--surface);
+    color: var(--ink-dim);
+    border: 1px solid var(--hair);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .navbtns button:hover { color: var(--ink); border-color: var(--accent); }
+
+  /* ---------- reusable bits ---------- */
+  .kicker-title { display: flex; flex-direction: column; gap: 14px; margin-bottom: clamp(24px, 4vw, 48px); }
+  .kicker-title h2 { font-size: clamp(1.6rem, 3.4vw, 2.35rem); }
+  .lede { color: var(--ink-dim); font-size: 1.05rem; max-width: 62ch; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat .value { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .label { font-size: 0.85rem; color: var(--ink-dim); }
+
+  .pipeline { display: flex; align-items: stretch; gap: 0; margin-top: 8px; }
+  .pipeline .stage {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    padding: 18px 18px 16px;
+    position: relative;
+  }
+  .pipeline .stage + .stage { margin-left: 34px; }
+  .pipeline .stage::before {
+    content: "→";
+    position: absolute;
+    left: -30px; top: 50%; transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 1.3rem;
+  }
+  .pipeline .stage .tag { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--accent); letter-spacing: 0.06em; }
+  .pipeline .stage h3 { font-size: 1.05rem; margin-top: 6px; }
+  .pipeline .stage p { color: var(--ink-dim); font-size: 0.88rem; margin: 8px 0 0; }
+  @media (max-width: 820px) {
+    .pipeline { flex-direction: column; }
+    .pipeline .stage + .stage { margin-left: 0; margin-top: 30px; }
+    .pipeline .stage::before { content: "↓"; left: 50%; top: -26px; transform: translateX(-50%); }
+  }
+
+  .data-table { font-size: 0.92rem; }
+  .data-table th, .data-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  .data-table th { font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-mute); font-weight: 500; }
+  .data-table td.num { font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.03em;
+    padding: 3px 10px; border-radius: 999px; border: 1px solid var(--hair);
+    background: var(--surface-2); color: var(--ink-dim);
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .pill.good { color: var(--good); } .pill.good .dot { background: var(--good); }
+  .pill.warning { color: var(--warning); } .pill.warning .dot { background: var(--warning); }
+  .pill.serious { color: var(--serious); } .pill.serious .dot { background: var(--serious); }
+  .pill.critical { color: var(--critical); } .pill.critical .dot { background: var(--critical); }
+
+  code, .codeblock {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  }
+  .codeblock {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .codeblock .cm { color: #8996a3; }
+  .codeblock .amber { color: #f2a53c; }
+
+  ul.plain, ol.plain { margin: 0; padding: 0; list-style: none; }
+  .num-list { display: flex; flex-direction: column; gap: 14px; }
+  .num-list li { display: flex; gap: 14px; align-items: flex-start; }
+  .num-list .n {
+    font-family: ui-monospace, monospace; font-size: 0.78rem; color: var(--accent);
+    background: var(--surface-2); border: 1px solid var(--hair); border-radius: 6px;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px;
+  }
+
+  .bug-row { display: grid; grid-template-columns: 26px 1fr 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hair); align-items: start; }
+  .bug-row:last-child { border-bottom: none; }
+  .bug-row .idx { font-family: ui-monospace, monospace; color: var(--ink-mute); font-size: 0.82rem; padding-top: 2px; }
+  .bug-row .what { font-weight: 600; font-size: 0.95rem; }
+  .bug-row .cause { color: var(--ink-dim); font-size: 0.86rem; margin-top: 3px; }
+  .bug-row .fix { font-size: 0.86rem; }
+  .bug-row .fix .mono { color: var(--accent-2); }
+  .bug-row.hero { background: color-mix(in srgb, var(--critical) 8%, transparent); border-radius: 10px; padding: 14px 12px; border-bottom: none; margin-top: 6px;}
+
+  /* chart */
+  .chart-wrap { margin-top: 26px; }
+  .legend { display: flex; gap: 22px; margin-bottom: 14px; flex-wrap: wrap; }
+  .legend .item { display: flex; align-items: center; gap: 7px; font-size: 0.82rem; color: var(--ink-dim); }
+  .legend .sw { width: 11px; height: 11px; border-radius: 3px; }
+  .bars { display: flex; flex-direction: column; gap: 22px; }
+  .bar-group { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 14px; }
+  .bar-group .glabel { font-size: 0.88rem; color: var(--ink-dim); }
+  .bar-set { display: flex; flex-direction: column; gap: 5px; }
+  .bar-track { display: grid; grid-template-columns: 1fr 46px; align-items: center; gap: 8px; height: 15px; }
+  .bar-fill-wrap { background: var(--surface-2); border-radius: 4px; height: 8px; position: relative; }
+  .bar-fill { height: 8px; border-radius: 4px; position: relative; }
+  .bar-track .val { font-variant-numeric: tabular-nums; font-size: 0.76rem; color: var(--ink-mute); text-align: right; }
+
+  .verdict-grid { display: flex; flex-direction: column; gap: 0; }
+  .verdict-row { display: grid; grid-template-columns: 200px 110px 1fr; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .verdict-row:last-child { border-bottom: none; }
+  .verdict-row .dim { font-weight: 600; font-size: 0.94rem; }
+  .verdict-row .note { color: var(--ink-dim); font-size: 0.88rem; }
+  @media (max-width: 760px) {
+    .verdict-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+
+  .quote-block { border-left: 3px solid var(--accent); padding-left: 18px; color: var(--ink-dim); font-size: 1.02rem; }
+
+  .footer-refs { color: var(--ink-mute); font-size: 0.82rem; line-height: 1.9; }
+  .footer-refs .mono { color: var(--ink-dim); }
+
+  .hero-title { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.06; }
+  .hero-sub { margin-top: 18px; color: var(--ink-dim); font-size: 1.1rem; max-width: 56ch; }
+  .hero-meta { margin-top: 40px; display: flex; gap: 28px; flex-wrap: wrap; }
+  .hero-meta .m { display: flex; flex-direction: column; gap: 2px; }
+  .hero-meta .m .k { font-family: ui-monospace, monospace; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+  .hero-meta .m .v { font-size: 0.92rem; color: var(--ink-dim); }
+
+  .agenda-list { display: flex; flex-direction: column; }
+  .agenda-item { display: grid; grid-template-columns: 50px 1fr 90px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .agenda-item:first-child { border-top: 1px solid var(--hair); }
+  .agenda-item .aidx { font-family: ui-monospace, monospace; color: var(--accent); font-size: 0.85rem; }
+  .agenda-item .atitle { font-size: 1.1rem; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
+  .agenda-item .apart { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.06em; text-align: right; }
+
+  .diagram { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 30px; flex-wrap: wrap; }
+  .box { border: 1px solid var(--hair); background: var(--surface); border-radius: 12px; padding: 16px 20px; text-align: center; box-shadow: var(--shadow); }
+  .box .t { font-size: 0.92rem; font-weight: 600; }
+  .box .s { font-size: 0.76rem; color: var(--ink-mute); margin-top: 2px; }
+  .arrow { color: var(--accent-2); font-size: 1.4rem; }
+  .arrow-label { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--ink-mute); }
+  .versus { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+  .print-hint { display: none; }
+</style>
+
+<div class="deck" id="deck">
+
+  <!-- 1. TITLE -->
+  <section class="slide" id="s1" data-title="封面">
+    <div class="slide-inner">
+      <div class="eyebrow">IN-NETWORK MACHINE LEARNING · 技术简报</div>
+      <h1 class="hero-title" style="margin-top:18px;">Planter：把机器学习<br>编译进交换机数据平面</h1>
+      <p class="hero-sub">技术解析、本地复现全过程，以及在量化交易低延迟风控场景下的可行性分析。</p>
+      <div class="hero-meta">
+        <div class="m"><span class="k">源项目</span><span class="v mono">In-Network-Machine-Learning/Planter</span></div>
+        <div class="m"><span class="k">论文</span><span class="v">SIGCOMM CCR, 2024</span></div>
+        <div class="m"><span class="k">复现平台</span><span class="v">Ubuntu 25.10 · Docker · BMv2</span></div>
+        <div class="m"><span class="k">复现结果</span><span class="v" style="color:var(--good)">交换机端推理准确率 97.78%</span></div>
+      </div>
+    </div>
+    <div class="slide-num mono">01 / 14</div>
+  </section>
+
+  <!-- 2. AGENDA -->
+  <section class="slide" id="s2" data-title="议题">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">Agenda</div>
+        <h2>今天讲四件事</h2>
+      </div>
+      <div class="agenda-list">
+        <div class="agenda-item"><span class="aidx mono">01</span><span class="atitle">为什么要把 ML 塞进交换机</span><span class="apart">背景</span></div>
+        <div class="agenda-item"><span class="aidx mono">02</span><span class="atitle">Planter 的工作原理与能力边界</span><span class="apart">技术</span></div>
+        <div class="agenda-item"><span class="aidx mono">03</span><span class="atitle">本地复现：环境、踩坑、最终跑通的结果</span><span class="apart">实践</span></div>
+        <div class="agenda-item"><span class="aidx mono">04</span><span class="atitle">能不能用在量化交易的低延迟风控上</span><span class="apart">应用分析</span></div>
+      </div>
+    </div>
+    <div class="slide-num mono">02 / 14</div>
+  </section>
+
+  <!-- 3. WHY -->
+  <section class="slide" id="s3" data-title="背景">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">背景 · 为什么</div>
+        <h2>传统推理要绕一圈，网内推理不用绕</h2>
+        <p class="lede">可编程交换机（P4 / Tofino / BMv2 等）能在报文经过转发流水线的同时执行匹配-动作查表。如果把模型变成一张表，"推理"这件事就能在报文本就要走的路径上顺手完成。</p>
+      </div>
+      <div class="diagram">
+        <div class="versus">
+          <div class="box"><div class="t">客户端 / 探针</div><div class="s">产生特征数据</div></div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="versus">
+          <div class="box" style="border-color:var(--critical); opacity:0.85"><div class="t">交换机（纯转发）</div><div class="s">只转发，不判断</div></div>
+          <span class="arrow-label">+ 往返服务器</span>
+        </div>
+        <span class="arrow">→</span>
+        <div class="versus">
+          <div class="box"><div class="t">推理服务器</div><div class="s">CPU/GPU 判断，微秒~毫秒级</div></div>
+        </div>
+      </div>
+      <div class="diagram" style="margin-top:14px;">
+        <div class="box" style="border-color:var(--good)"><div class="t">交换机（Planter 编译进表项）</div><div class="s">转发的同时完成分类，纳秒级，零额外跳数</div></div>
+      </div>
+    </div>
+    <div class="slide-num mono">03 / 14</div>
+  </section>
+
+  <!-- 4. WHAT IS PLANTER -->
+  <section class="slide" id="s4" data-title="Planter 是什么">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">技术 · 定义</div>
+        <h2>Planter 是什么</h2>
+        <p class="lede">一个"一键式"网内机器学习编译框架：给一份配置文件和一份数据集，它自动完成训练、转换为匹配-动作表、生成 P4 代码、编译并部署到可编程设备的全过程。</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">支持的模型</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">决策树 DT · 随机森林 RF · XGBoost · SVM · 朴素贝叶斯 NB · K-Means · KNN · PCA · 自编码器 AE · 简单神经网络 NN</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">支持的目标平台</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">BMv2（软件仿真）· Intel Tofino · NVIDIA Spectrum · Xilinx Alveo U280 FPGA · t4p4s 等</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px;">支持的用例</div>
+          <div style="font-size:0.92rem; color:var(--ink-dim); line-height:1.9;">标准分类 · 异常检测（IP 五元组）· 性能优化模式 · 标准 UDP/ASCII 载荷解析</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">04 / 14</div>
+  </section>
+
+  <!-- 5. WORKFLOW -->
+  <section class="slide" id="s5" data-title="工作流程">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">技术 · 工作流程</div>
+        <h2>三阶段流水线</h2>
+      </div>
+      <div class="pipeline">
+        <div class="stage">
+          <div class="tag">STAGE 1</div>
+          <h3>模型训练 &amp; 转换</h3>
+          <p><span class="mono" style="color:var(--accent-2)">table_generator.py</span> 用 sklearn 训练模型，再把树的分支条件、聚类边界等转换成匹配-动作表项、寄存器和常量。</p>
+        </div>
+        <div class="stage">
+          <div class="tag">STAGE 2</div>
+          <h3>P4 代码生成</h3>
+          <p><span class="mono" style="color:var(--accent-2)">p4_generator.py</span> 拼装解析器、通用逻辑与模型专属逻辑，产出可编译的 <span class="mono">.p4</span> 文件。</p>
+        </div>
+        <div class="stage">
+          <div class="tag">STAGE 3</div>
+          <h3>编译 &amp; 部署 &amp; 测试</h3>
+          <p>用 <span class="mono" style="color:var(--accent-2)">p4c</span> 编译，把表项加载到真实/仿真设备，发包验证分类结果是否与 sklearn 一致。</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">05 / 14</div>
+  </section>
+
+  <!-- 6. OUR SETUP -->
+  <section class="slide" id="s6" data-title="复现：环境">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">实践 · 本地复现</div>
+        <h2>为什么不能直接跑</h2>
+        <p class="lede">Planter 面向的是几年前的老环境：Python 依赖锁定在 2020 前后的版本，P4 工具链（p4c / BMv2 / mininet）默认要在 Ubuntu 20.04 上从源码编译。本机是全新的 Ubuntu 25.10，两边差了至少三个大版本。</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:12px;">方案一：Python venv</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">Python 3.12 虚拟环境，放弃 requirements.txt 里锁死的 numpy 1.19 / torch 1.4，改装各包最新兼容版本。用于模型训练、表项生成、P4 代码生成（不需要真实交换机）。</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:12px;">方案二：Docker 工具链镜像</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">基于官方 <span class="mono">p4lang/behavioral-model</span> + <span class="mono">p4lang/p4c</span>（Ubuntu 20.04）二次构建，装齐 mininet、Open vSwitch，避免在新系统上编译这套老工具链。</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">06 / 14</div>
+  </section>
+
+  <!-- 7. BUGS -->
+  <section class="slide" id="s7" data-title="踩坑记录">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">实践 · 踩坑记录</div>
+        <h2>跑通全链路，一共修了 7 处环境问题</h2>
+      </div>
+      <div class="card" style="padding: 6px 24px;">
+        <div class="bug-row">
+          <div class="idx">01</div>
+          <div><div class="what">pandas 位置索引失效</div><div class="cause">57 处 <span class="mono">.max()[0]</span> 写法在 pandas 2.x/3.x 里不再支持</div></div>
+          <div class="fix">批量替换为 <span class="mono">.iloc[0]</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">02</div>
+          <div><div class="what">p4c 启动缺库</div><div class="cause">缺 <span class="mono">libboost_iostreams.so.1.71.0</span></div></div>
+          <div class="fix">镜像内装 <span class="mono">libboost-iostreams1.71.0</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">03</div>
+          <div><div class="what">mininet 只有 Python 2 绑定</div><div class="cause">Ubuntu 20.04 的 <span class="mono">mininet</span> apt 包是老版本</div></div>
+          <div class="fix">从源码构建 mininet 的 Python 3 绑定 + <span class="mono">mnexec</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">04</div>
+          <div><div class="what">缺 psutil</div><div class="cause">交换机控制脚本依赖它检测端口状态</div></div>
+          <div class="fix"><span class="mono">pip install psutil</span></div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">05</div>
+          <div><div class="what">命名空间包冲突</div><div class="cause">两处杂散的 <span class="mono">__init__.py</span> 挡住了 <span class="mono">google.protobuf</span> / <span class="mono">p4.tmp</span> 子模块</div></div>
+          <div class="fix">删除两个文件，恢复命名空间包合并</div>
+        </div>
+        <div class="bug-row">
+          <div class="idx">06</div>
+          <div><div class="what">protobuf 版本不兼容</div><div class="cause">p4runtime 生成代码基于老 protoc，protobuf 5.x 拒绝加载</div></div>
+          <div class="fix">降级到 <span class="mono">protobuf==3.20.3</span></div>
+        </div>
+        <div class="bug-row hero">
+          <div class="idx" style="color:var(--critical)">07</div>
+          <div><div class="what" style="color:var(--critical)">根因 · 交换机推理结果全错</div><div class="cause"><span class="mono">simple_switch_grpc</span> 编译时未带 Thrift 支持，表项从未真正加载成功</div></div>
+          <div class="fix">改用 <span class="mono">simple_switch</span>（同镜像内自带 Thrift）</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">07 / 14</div>
+  </section>
+
+  <!-- 8. DEEP DIVE -->
+  <section class="slide" id="s8" data-title="根因排查">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">实践 · 排查过程</div>
+        <h2>"预测结果全是 0" 的排查路径</h2>
+        <p class="lede">这个 bug 具有欺骗性：整条链路没有报错，mininet 正常启动，交换机正常收发包，唯独分类结果永远是类别 0，准确率卡在 28.9%（恰好等于测试集里类别 0 的占比）。</p>
+      </div>
+      <div class="num-list">
+        <li><span class="n mono">1</span><span>准确率异常稳定 —— 每次重跑都是完全相同的 28.9%，排除"网络时序竞争"这类偶发原因。</span></li>
+        <li><span class="n mono">2</span><span>查交换机日志：每一张匹配表都显示 <span class="mono" style="color:var(--critical)">miss</span>，全部落到默认动作，说明表项根本没被写进去。</span></li>
+        <li><span class="n mono">3</span><span>查表项加载脚本的输出：<span class="mono" style="color:var(--critical)">Could not connect to thrift client on port 9090</span>。</span></li>
+        <li><span class="n mono">4</span><span>单独手动起 <span class="mono">simple_switch_grpc</span> 复现，日志给出明确原因：<span class="mono" style="color:var(--critical)">this target was compiled without Thrift support</span>。</span></li>
+        <li><span class="n mono">5</span><span>换成同镜像里的 <span class="mono" style="color:var(--good)">simple_switch</span>（非 grpc 版本），Thrift 服务正常启动，表项成功加载。</span></li>
+      </div>
+    </div>
+    <div class="slide-num mono">08 / 14</div>
+  </section>
+
+  <!-- 9. RESULTS -->
+  <section class="slide" id="s9" data-title="最终结果">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">实践 · 最终结果</div>
+        <h2>三层验证，误差归零</h2>
+        <p class="lede">测试对象：随机森林（5 棵树，深度 4），Iris 数据集，4 个特征，45 条测试样本。三个层级分别代表"模型本身"、"表项的理论推演"与"真实交换机的实测结果"。</p>
+      </div>
+      <div class="grid-3" style="margin-bottom: 8px;">
+        <div class="card stat"><span class="value">97.78%</span><span class="label">三层准确率完全一致</span></div>
+        <div class="card stat"><span class="value" style="color:var(--good)">1.000</span><span class="label">交换机 vs sklearn 逐样本比对（acc to sklearn）</span></div>
+        <div class="card stat"><span class="value">225+</span><span class="label">交换机侧加载的精确匹配表项数</span></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="legend">
+          <span class="item"><span class="sw" style="background:var(--s-blue)"></span>① sklearn（host）</span>
+          <span class="item"><span class="sw" style="background:var(--s-amber)"></span>② 匹配表流水线（理论）</span>
+          <span class="item"><span class="sw" style="background:var(--s-teal)"></span>③ 真实交换机（实测）</span>
+        </div>
+        <div class="bars" id="f1chart"></div>
+      </div>
+    </div>
+    <div class="slide-num mono">09 / 14</div>
+  </section>
+
+  <!-- 10. TRADING OPPORTUNITY -->
+  <section class="slide" id="s10" data-title="量化交易：切入点">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">应用分析 · 机会</div>
+        <h2>量化交易里，哪里可能用得上</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px; color:var(--good)">✓ 预交易风控 / 熔断</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">在网络层直接判断价格突变、异常报单模式，命中即在转发路径上丢弃/限速，不必等报文抵达服务器再处理。契合 HFT 圈子里 "tick-to-trade" 追求纳秒级响应的逻辑。</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow" style="margin-bottom:10px; color:var(--good)">✓ 行情流预筛选</div>
+          <p style="color:var(--ink-dim); font-size:0.92rem;">交易所到策略服务器之间做简单规则的流量分类/优先级标记，减少无关行情占用带宽和处理队列。</p>
+        </div>
+      </div>
+      <p class="quote-block" style="margin-top:28px;">核心逻辑：省掉的不是"计算"，而是"服务器这一跳"本身 —— 报文本来就要经过交换机，多做一次查表几乎不增加延迟。</p>
+    </div>
+    <div class="slide-num mono">10 / 14</div>
+  </section>
+
+  <!-- 11. TRADING LIMITS -->
+  <section class="slide" id="s11" data-title="量化交易：局限">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">应用分析 · 局限</div>
+        <h2>现实中的三个硬伤</h2>
+      </div>
+      <div class="num-list">
+        <li><span class="n mono">1</span><span><strong>下单链路不在这里。</strong>真正的 HFT 下单逻辑用 FPGA 网卡（kernel bypass + 定制电路），交换机模型只做"转发路径打标签"，不适合生成新报文。</span></li>
+        <li><span class="n mono">2</span><span><strong>模型复杂度天花板低。</strong>只能编译浅层决策树 / SVM / 朴素贝叶斯这类可离散化的模型，特征要量化成整数塞进有限的 SRAM/TCAM —— 我们这次跑的模型只有 4 个特征、5 棵深度 4 的树。</span></li>
+        <li><span class="n mono">3</span><span><strong>精度不够。</strong>真实交易信号通常需要浮点精度和更复杂的时序特征，很难在交换机上无损表达。</span></li>
+      </div>
+    </div>
+    <div class="slide-num mono">11 / 14</div>
+  </section>
+
+  <!-- 12. VERDICT -->
+  <section class="slide" id="s12" data-title="结论">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">应用分析 · 结论</div>
+        <h2>能做辅助功能，做不了 Alpha</h2>
+      </div>
+      <div class="verdict-grid">
+        <div class="verdict-row">
+          <div class="dim">延迟优势</div>
+          <div><span class="pill good"><span class="dot"></span>成立</span></div>
+          <div class="note">省掉一跳服务器往返，理论增益纳秒级，方向正确。</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">模型复杂度匹配</div>
+          <div><span class="pill critical"><span class="dot"></span>不匹配</span></div>
+          <div class="note">仅支持浅层可离散化模型，无法承载真实策略信号的复杂度。</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">数值精度</div>
+          <div><span class="pill critical"><span class="dot"></span>不匹配</span></div>
+          <div class="note">交换机内是整数量化匹配，非浮点运算。</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">下单链路集成</div>
+          <div><span class="pill serious"><span class="dot"></span>不适用</span></div>
+          <div class="note">行业标准做法是 FPGA 网卡，交换机不在下单路径上。</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">辅助风控 / 熔断</div>
+          <div><span class="pill good"><span class="dot"></span>可行</span></div>
+          <div class="note">简单规则型异常检测，命中即丢包/限速，落地成本可控。</div>
+        </div>
+        <div class="verdict-row">
+          <div class="dim">生产成熟度</div>
+          <div><span class="pill warning"><span class="dot"></span>研究阶段</span></div>
+          <div class="note">目前学术界的概念验证居多，离生产级交易系统尚有距离。</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num mono">12 / 14</div>
+  </section>
+
+  <!-- 13. HOW TO REPRODUCE -->
+  <section class="slide" id="s13" data-title="复现命令">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">附录 · 复现命令</div>
+        <h2>想自己跑一遍</h2>
+      </div>
+      <div class="codeblock"><span class="cm"># 1. Python 环境（训练 + 表项生成 + P4 代码生成，不需要真实交换机）</span>
+python3.12 -m venv venv &amp;&amp; source venv/bin/activate
+pip install -r src/configs/requirements_pip3.txt  <span class="cm"># 已放宽版本锁定</span>
+python3 Planter.py -m
+
+<span class="cm"># 2. 完整链路（含真实 BMv2 交换机测试）</span>
+docker build -t planter-bmv2:latest -f Dockerfile.planter .
+docker run -d --name planter-test --privileged --network host --pid host \
+  -v $PWD:$PWD -w $PWD planter-bmv2:latest sleep infinity
+docker exec planter-test service openvswitch-switch start
+docker exec -i planter-test python3 Planter.py -m</div>
+      <p style="color:var(--ink-dim); font-size:0.9rem; margin-top:14px;">完整踩坑细节、逐条命令与原因说明见仓库根目录 <span class="mono" style="color:var(--accent-2)">SETUP_NOTES.md</span>。</p>
+    </div>
+    <div class="slide-num mono">13 / 14</div>
+  </section>
+
+  <!-- 14. REFERENCES -->
+  <section class="slide" id="s14" data-title="参考资料">
+    <div class="slide-inner">
+      <div class="kicker-title">
+        <div class="eyebrow">附录 · 参考资料</div>
+        <h2>引用与延伸阅读</h2>
+      </div>
+      <div class="footer-refs">
+        <div>Zheng, C. et al. <span class="mono">"Planter: Rapid Prototyping of In-Network Machine Learning Inference"</span>, ACM SIGCOMM Computer Communication Review, 2024.</div>
+        <div>Zheng, C. et al. <span class="mono">"Automating In-Network Machine Learning"</span>, arXiv:2205.08824, 2022.</div>
+        <div>Zheng, C. &amp; Zilberman, N. <span class="mono">"Planter: seeding trees within switches"</span>, SIGCOMM'21 Poster &amp; Demo, 2021.</div>
+        <div style="margin-top: 14px;">代码仓库：<span class="mono">github.com/In-Network-Machine-Learning/Planter</span></div>
+        <div>本地复现记录：仓库内 <span class="mono">SETUP_NOTES.md</span></div>
+      </div>
+    </div>
+    <div class="slide-num mono">14 / 14</div>
+  </section>
+
+</div>
+
+<nav class="rail" id="rail" aria-label="幻灯片导航"></nav>
+<div class="navbtns">
+  <button id="prevBtn" aria-label="上一页">↑</button>
+  <button id="nextBtn" aria-label="下一页">↓</button>
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var rail = document.getElementById('rail');
+  var deck = document.getElementById('deck');
+
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', (i + 1) + '. ' + (s.dataset.title || ''));
+    b.addEventListener('click', function () { s.scrollIntoView({ behavior: 'smooth' }); });
+    rail.appendChild(b);
+  });
+  var dots = Array.prototype.slice.call(rail.children);
+
+  var current = 0;
+  function setCurrent(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    dots.forEach(function (d, j) { d.setAttribute('aria-current', j === current ? 'true' : 'false'); });
+  }
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting && e.intersectionRatio > 0.55) {
+        setCurrent(slides.indexOf(e.target));
+      }
+    });
+  }, { threshold: [0.55] });
+  slides.forEach(function (s) { io.observe(s); });
+  setCurrent(0);
+
+  document.getElementById('prevBtn').addEventListener('click', function () {
+    slides[Math.max(0, current - 1)].scrollIntoView({ behavior: 'smooth' });
+  });
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    slides[Math.min(slides.length - 1, current + 1)].scrollIntoView({ behavior: 'smooth' });
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      slides[Math.min(slides.length - 1, current + 1)].scrollIntoView({ behavior: 'smooth' }); e.preventDefault();
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      slides[Math.max(0, current - 1)].scrollIntoView({ behavior: 'smooth' }); e.preventDefault();
+    }
+  });
+
+  /* ---- F1 comparison chart (per-class, 3 validation layers) ---- */
+  var data = [
+    { cls: '类别 0 · Setosa', support: 13, vals: [1.0000, 1.0000, 1.0000] },
+    { cls: '类别 1 · Versicolor', support: 21, vals: [0.9500, 0.9756, 0.9756] },
+    { cls: '类别 2 · Virginica', support: 11, vals: [0.9167, 0.9565, 0.9565] }
+  ];
+  var colorVars = ['--s-blue', '--s-amber', '--s-teal'];
+  var root = document.documentElement;
+  function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
+
+  var chart = document.getElementById('f1chart');
+  data.forEach(function (row) {
+    var group = document.createElement('div');
+    group.className = 'bar-group';
+    var label = document.createElement('div');
+    label.className = 'glabel';
+    label.textContent = row.cls + ' (n=' + row.support + ')';
+    var set = document.createElement('div');
+    set.className = 'bar-set';
+    row.vals.forEach(function (v, i) {
+      var track = document.createElement('div');
+      track.className = 'bar-track';
+      var fillWrap = document.createElement('div');
+      fillWrap.className = 'bar-fill-wrap';
+      var fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.width = (v * 100).toFixed(1) + '%';
+      fill.style.background = 'var(' + colorVars[i] + ')';
+      fillWrap.appendChild(fill);
+      var val = document.createElement('div');
+      val.className = 'val mono';
+      val.textContent = v.toFixed(3);
+      track.appendChild(fillWrap);
+      track.appendChild(val);
+      set.appendChild(track);
+    });
+    group.appendChild(label);
+    group.appendChild(set);
+    chart.appendChild(group);
+  });
+})();
+</script>

@@ -1,0 +1,60 @@
+FROM p4lang/p4c:latest AS p4c
+
+FROM p4lang/behavioral-model:latest
+
+# Bring the p4c compiler into the bmv2 image (both are Ubuntu 20.04 focal)
+COPY --from=p4c /usr/local /usr/local
+RUN ldconfig
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openvswitch-switch \
+        python3-pip \
+        net-tools \
+        iproute2 \
+        iputils-ping \
+        tcpdump \
+        xterm \
+        git \
+        make \
+        gcc \
+        curl \
+        sudo \
+        libboost-iostreams1.71.0 \
+        libboost-graph1.71.0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# The Ubuntu 20.04 "mininet" apt package only ships python2 bindings.
+# Build mininet's python3 bindings + mnexec from source instead.
+RUN git clone --depth 1 https://github.com/mininet/mininet.git /opt/mininet && \
+    cd /opt/mininet && \
+    python3 -m pip install --no-cache-dir . && \
+    make mnexec && install mnexec /usr/local/bin/mnexec
+
+# Python deps used by Planter (host code) and by the vendored p4lang tutorial
+# utils (run_exercise.py, p4runtime_lib, mininet wrappers).
+RUN python3 -m pip install --no-cache-dir --upgrade pip && \
+    python3 -m pip install --no-cache-dir \
+        numpy pandas scikit-learn scipy joblib pydotplus xgboost matplotlib \
+        category_encoders packaging jsonschema scapy seaborn wget tqdm ipython \
+        torch grpcio grpcio-tools protobuf p4runtime psutil
+
+# Work around stray non-namespace __init__.py files (left behind by mixing
+# the base image's PI python bindings in site-packages with our pip installs
+# in dist-packages) that shadow submodules living in the other location:
+# google.protobuf (dist-packages) shadowed by site-packages/google, and
+# p4.tmp (site-packages, from PI) shadowed by dist-packages/p4.
+RUN rm -f /usr/local/lib/python3.8/site-packages/google/__init__.py \
+          /usr/local/lib/python3.8/dist-packages/p4/__init__.py
+
+# The p4runtime pip package's *_pb2.py files were generated with an older
+# protoc than the protobuf 5.x runtime pulled in above expects, and Planter
+# invokes the control-plane script via `sudo` (which strips env vars, so
+# PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python doesn't survive) - downgrade
+# protobuf itself instead. grpcio-tools (a build-time-only dep we don't use
+# at runtime) will complain about the version but keeps working.
+RUN python3 -m pip install --no-cache-dir "protobuf==3.20.3"
+
+RUN echo 'root:12345' | chpasswd
+
+WORKDIR /home/eason/networkML

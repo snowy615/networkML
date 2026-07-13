@@ -1,7 +1,7 @@
 {
     "target": "bmv2",
-    "p4info": "/home/Planter/src/targets/bmv2/software/model_test/test_environment/build/DT_performance_Iris.p4.p4info.txt",
-    "bmv2_json": "/home/Planter/src/targets/bmv2/software/model_test/test_environment/build/DT_performance_Iris.json",
+    "p4info": "/home/eason/networkML/src/targets/bmv2/software/model_test/test_environment/build/RF_performance_Iris.p4.p4info.txt",
+    "bmv2_json": "/home/eason/networkML/src/targets/bmv2/software/model_test/test_environment/build/RF_performance_Iris.json",
     "table_entries": [
         {
             "table": "SwitchIngress.lookup_feature0",
@@ -223,7 +223,7 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 2
+                "tree": 3
             },
             "priority": 0
         },
@@ -237,7 +237,7 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 2
+                "tree": 3
             },
             "priority": 1
         },
@@ -251,7 +251,7 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 2
+                "tree": 3
             },
             "priority": 2
         },
@@ -265,7 +265,7 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 2
+                "tree": 3
             },
             "priority": 3
         },
@@ -279,7 +279,7 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 1
+                "tree": 2
             },
             "priority": 4
         },
@@ -293,9 +293,51 @@
             },
             "action_name": "SwitchIngress.extract_feature2",
             "action_params": {
-                "tree": 0
+                "tree": 1
             },
             "priority": 5
+        },
+        {
+            "table": "SwitchIngress.lookup_feature2",
+            "match": {
+                "hdr.Planter.feature2": [
+                    28,
+                    252
+                ]
+            },
+            "action_name": "SwitchIngress.extract_feature2",
+            "action_params": {
+                "tree": 1
+            },
+            "priority": 6
+        },
+        {
+            "table": "SwitchIngress.lookup_feature2",
+            "match": {
+                "hdr.Planter.feature2": [
+                    26,
+                    254
+                ]
+            },
+            "action_name": "SwitchIngress.extract_feature2",
+            "action_params": {
+                "tree": 1
+            },
+            "priority": 7
+        },
+        {
+            "table": "SwitchIngress.lookup_feature2",
+            "match": {
+                "hdr.Planter.feature2": [
+                    25,
+                    255
+                ]
+            },
+            "action_name": "SwitchIngress.extract_feature2",
+            "action_params": {
+                "tree": 1
+            },
+            "priority": 8
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -309,7 +351,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 6
+            "priority": 9
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -323,7 +365,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 7
+            "priority": 10
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -337,7 +379,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 8
+            "priority": 11
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -351,7 +393,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 9
+            "priority": 12
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -365,7 +407,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 10
+            "priority": 13
         },
         {
             "table": "SwitchIngress.lookup_feature2",
@@ -379,7 +421,7 @@
             "action_params": {
                 "tree": 0
             },
-            "priority": 11
+            "priority": 14
         },
         {
             "table": "SwitchIngress.lookup_feature3",
@@ -391,7 +433,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 3
+                "tree": 2
             },
             "priority": 0
         },
@@ -405,7 +447,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 3
+                "tree": 2
             },
             "priority": 1
         },
@@ -419,7 +461,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 3
+                "tree": 2
             },
             "priority": 2
         },
@@ -433,7 +475,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 3
+                "tree": 2
             },
             "priority": 3
         },
@@ -447,7 +489,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 2
+                "tree": 1
             },
             "priority": 4
         },
@@ -461,7 +503,7 @@
             },
             "action_name": "SwitchIngress.extract_feature3",
             "action_params": {
-                "tree": 1
+                "tree": 0
             },
             "priority": 5
         },
@@ -539,8 +581,8 @@
             "match": {
                 "meta.code_f0[0:0]": 0,
                 "meta.code_f1[1:0]": 0,
-                "meta.code_f2[2:0]": 1,
-                "meta.code_f3[2:0]": 0
+                "meta.code_f2[2:0]": 0,
+                "meta.code_f3[2:0]": 1
             },
             "action_name": "SwitchIngress.read_lable",
             "action_params": {
@@ -552,8 +594,8 @@
             "match": {
                 "meta.code_f0[0:0]": 0,
                 "meta.code_f1[1:0]": 0,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 0
+                "meta.code_f2[2:0]": 0,
+                "meta.code_f3[2:0]": 2
             },
             "action_name": "SwitchIngress.read_lable",
             "action_params": {
@@ -578,112 +620,112 @@
             "match": {
                 "meta.code_f0[0:0]": 0,
                 "meta.code_f1[1:0]": 1,
-                "meta.code_f2[2:0]": 1,
-                "meta.code_f3[2:0]": 0
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 0
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 1,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 0
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 0
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 0,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 1
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 1,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 1
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 0,
-                "meta.code_f2[2:0]": 1,
-                "meta.code_f3[2:0]": 3
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 0,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 3
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 1,
-                "meta.code_f2[2:0]": 1,
-                "meta.code_f3[2:0]": 3
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 1,
-                "meta.code_f2[2:0]": 2,
-                "meta.code_f3[2:0]": 3
-            },
-            "action_name": "SwitchIngress.read_lable",
-            "action_params": {
-                "label": 2
-            }
-        },
-        {
-            "table": "SwitchIngress.decision",
-            "match": {
-                "meta.code_f0[0:0]": 0,
-                "meta.code_f1[1:0]": 0,
                 "meta.code_f2[2:0]": 0,
-                "meta.code_f3[2:0]": 3
+                "meta.code_f3[2:0]": 1
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 0
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 1,
+                "meta.code_f2[2:0]": 0,
+                "meta.code_f3[2:0]": 2
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 0
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 0,
+                "meta.code_f2[2:0]": 3,
+                "meta.code_f3[2:0]": 0
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 1,
+                "meta.code_f2[2:0]": 3,
+                "meta.code_f3[2:0]": 0
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 0,
+                "meta.code_f2[2:0]": 2,
+                "meta.code_f3[2:0]": 2
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 0,
+                "meta.code_f2[2:0]": 3,
+                "meta.code_f3[2:0]": 2
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 1,
+                "meta.code_f2[2:0]": 2,
+                "meta.code_f3[2:0]": 2
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 1,
+                "meta.code_f2[2:0]": 3,
+                "meta.code_f3[2:0]": 2
+            },
+            "action_name": "SwitchIngress.read_lable",
+            "action_params": {
+                "label": 2
+            }
+        },
+        {
+            "table": "SwitchIngress.decision",
+            "match": {
+                "meta.code_f0[0:0]": 0,
+                "meta.code_f1[1:0]": 0,
+                "meta.code_f2[2:0]": 1,
+                "meta.code_f3[2:0]": 2
             },
             "action_name": "SwitchIngress.read_lable",
             "action_params": {

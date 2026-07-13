@@ -284,6 +284,23 @@ class ExerciseRunner:
         sw_obj = self.net.get(sw_name)
         thrift_port = sw_obj.thrift_port
 
+        # The switch's Thrift *socket* can be listening (and so
+        # check_switch_started() already returned) well before the Thrift
+        # *server* has finished loading the compiled P4 JSON and is actually
+        # ready to service RPCs - this is more likely the larger/slower the
+        # generated program is. Retry a real connection before piping in the
+        # table-entry commands, otherwise they silently fail to load and
+        # every table lookup falls through to its default/miss action.
+        import socket
+        for attempt in range(30):
+            try:
+                with socket.create_connection(('127.0.0.1', thrift_port), timeout=1):
+                    break
+            except (ConnectionRefusedError, OSError):
+                sleep(0.5)
+        else:
+            self.logger('WARNING: Thrift server for switch %s never became reachable on port %d' % (sw_name, thrift_port))
+
         cli_input_commands = sw_dict['cli_input']
         self.logger('Configuring switch %s with file %s' % (sw_name, cli_input_commands))
         with open(cli_input_commands, 'r') as fin:

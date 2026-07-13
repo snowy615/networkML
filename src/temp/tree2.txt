@@ -1,9 +1,10 @@
-fAA = [];
+fAA = [64];
 fAB = [];
-fAC = [24, 49];
-fAD = [14, 16];
- when fAC<=24.5  then 0;
- when fAC>24.5 and fAD>16.5  then 2;
- when fAC>24.5 and fAD<=16.5 and fAD<=14.5  then 1;
- when fAC>24.5 and fAD<=16.5 and fAD>14.5 and fAC<=49.5  then 1;
- when fAC>24.5 and fAD<=16.5 and fAD>14.5 and fAC>49.5  then 2;
+fAC = [23, 49, 50];
+fAD = [17];
+ when fAC<=23.5  then 0;
+ when fAC>23.5 and fAA<=64.5 and fAD>17.0  then 2;
+ when fAC>23.5 and fAA>64.5 and fAC<=50.0  then 1;
+ when fAC>23.5 and fAA>64.5 and fAC>50.0  then 2;
+ when fAC>23.5 and fAA<=64.5 and fAD<=17.0 and fAC<=49.5  then 1;
+ when fAC>23.5 and fAA<=64.5 and fAD<=17.0 and fAC>49.5  then 1;

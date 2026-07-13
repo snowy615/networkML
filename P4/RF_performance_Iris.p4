@@ -90,11 +90,21 @@ struct header_t {
 }
 
 struct metadata_t {
-    bit<1> code_f0;
-    bit<2> code_f1;
-    bit<3> code_f2;
-    bit<3> code_f3;
+    bit<9> code_f0;
+    bit<7> code_f1;
+    bit<14> code_f2;
+    bit<12> code_f3;
     bit<7> sum_prob;
+    bit<4> tree_0_vote;
+    bit<4> tree_1_vote;
+    bit<4> tree_2_vote;
+    bit<4> tree_3_vote;
+    bit<4> tree_4_vote;
+    bit<7> tree_0_prob;
+    bit<7> tree_1_prob;
+    bit<7> tree_2_prob;
+    bit<7> tree_3_prob;
+    bit<7> tree_4_prob;
     bit<32>  DstAddr;
     bit<32> feature0;
     bit<32> feature1;
@@ -191,24 +201,20 @@ control SwitchIngress(
         mark_to_drop(ig_intr_md);
     }
 
-    action extract_feature0(out bit<1> meta_code, bit<1> tree){
+    action extract_feature0(out bit<9> meta_code, bit<9> tree){
         meta_code = tree;
     }
 
-    action extract_feature1(out bit<2> meta_code, bit<2> tree){
+    action extract_feature1(out bit<7> meta_code, bit<7> tree){
         meta_code = tree;
     }
 
-    action extract_feature2(out bit<3> meta_code, bit<3> tree){
+    action extract_feature2(out bit<14> meta_code, bit<14> tree){
         meta_code = tree;
     }
 
-    action extract_feature3(out bit<3> meta_code, bit<3> tree){
+    action extract_feature3(out bit<12> meta_code, bit<12> tree){
         meta_code = tree;
-    }
-
-    action read_lable(bit<32> label){
-        hdr.Planter.result = label;
     }
 
     @pragma stage 0
@@ -218,7 +224,7 @@ control SwitchIngress(
             extract_feature0(meta.code_f0);
             NoAction;
             }
-        size = 8;
+        size = 16;
         default_action = NoAction;
     }
 
@@ -229,7 +235,7 @@ control SwitchIngress(
             extract_feature1(meta.code_f1);
             NoAction;
             }
-        size = 7;
+        size = 12;
         default_action = NoAction;
     }
 
@@ -240,7 +246,7 @@ control SwitchIngress(
             extract_feature2(meta.code_f2);
             NoAction;
             }
-        size = 12;
+        size = 18;
         default_action = NoAction;
     }
 
@@ -255,22 +261,147 @@ control SwitchIngress(
         default_action = NoAction;
     }
 
-    action write_default_class() {
-        hdr.Planter.result = 1;
+
+    action read_prob0(bit<7> prob, bit<4> vote){
+        meta.tree_0_prob = prob;
+        meta.tree_0_vote = vote;
+    }
+    action write_default_class0() {
+        meta.tree_0_vote = 2;
     }
 
-    table decision {
+
+    action read_prob1(bit<7> prob, bit<4> vote){
+        meta.tree_1_prob = prob;
+        meta.tree_1_vote = vote;
+    }
+    action write_default_class1() {
+        meta.tree_1_vote = 2;
+    }
+
+
+    action read_prob2(bit<7> prob, bit<4> vote){
+        meta.tree_2_prob = prob;
+        meta.tree_2_vote = vote;
+    }
+    action write_default_class2() {
+        meta.tree_2_vote = 2;
+    }
+
+
+    action read_prob3(bit<7> prob, bit<4> vote){
+        meta.tree_3_prob = prob;
+        meta.tree_3_vote = vote;
+    }
+    action write_default_class3() {
+        meta.tree_3_vote = 2;
+    }
+
+
+    action read_prob4(bit<7> prob, bit<4> vote){
+        meta.tree_4_prob = prob;
+        meta.tree_4_vote = vote;
+    }
+    action write_default_class4() {
+        meta.tree_4_vote = 2;
+    }
+
+    @pragma stage 1
+    table lookup_leaf_id0 {
         key = { meta.code_f0[0:0]:exact;
                 meta.code_f1[1:0]:exact;
-                meta.code_f2[2:0]:exact;
+                meta.code_f2[1:0]:exact;
                 meta.code_f3[2:0]:exact;
                 }
         actions={
-            read_lable;
-            write_default_class;
+            read_prob0;
+            write_default_class0;
+        }
+        size = 7;
+        default_action = write_default_class0;
+    }
+
+    @pragma stage 1
+    table lookup_leaf_id1 {
+        key = { meta.code_f0[1:1]:exact;
+                meta.code_f1[3:2]:exact;
+                meta.code_f2[4:2]:exact;
+                meta.code_f3[4:3]:exact;
+                }
+        actions={
+            read_prob1;
+            write_default_class1;
+        }
+        size = 7;
+        default_action = write_default_class1;
+    }
+
+    @pragma stage 1
+    table lookup_leaf_id2 {
+        key = { meta.code_f0[3:2]:exact;
+                meta.code_f1[4:4]:exact;
+                meta.code_f2[7:5]:exact;
+                meta.code_f3[6:5]:exact;
+                }
+        actions={
+            read_prob2;
+            write_default_class2;
+        }
+        size = 11;
+        default_action = write_default_class2;
+    }
+
+    @pragma stage 1
+    table lookup_leaf_id3 {
+        key = { meta.code_f0[6:4]:exact;
+                meta.code_f1[5:5]:exact;
+                meta.code_f2[10:8]:exact;
+                meta.code_f3[9:7]:exact;
+                }
+        actions={
+            read_prob3;
+            write_default_class3;
         }
         size = 13;
-        default_action = write_default_class;
+        default_action = write_default_class3;
+    }
+
+    @pragma stage 1
+    table lookup_leaf_id4 {
+        key = { meta.code_f0[8:7]:exact;
+                meta.code_f1[6:6]:exact;
+                meta.code_f2[13:11]:exact;
+                meta.code_f3[11:10]:exact;
+                }
+        actions={
+            read_prob4;
+            write_default_class4;
+        }
+        size = 5;
+        default_action = write_default_class4;
+    }
+
+    action read_lable(bit<32> label){
+        hdr.Planter.result = label;
+    }
+
+    action write_default_decision() {
+        hdr.Planter.result = 0;
+    }
+
+    table decision {
+        key = { meta.tree_0_vote:exact;
+                meta.tree_1_vote:exact;
+                meta.tree_2_vote:exact;
+                meta.tree_3_vote:exact;
+                meta.tree_4_vote:exact;
+                }
+        actions={
+            read_lable;
+            write_default_decision;
+        }
+        size = 132;
+        default_action = write_default_decision;
     }
 
     apply{
@@ -278,6 +409,11 @@ control SwitchIngress(
         lookup_feature1.apply();
         lookup_feature2.apply();
         lookup_feature3.apply();
+        lookup_leaf_id0.apply();
+        lookup_leaf_id1.apply();
+        lookup_leaf_id2.apply();
+        lookup_leaf_id3.apply();
+        lookup_leaf_id4.apply();
         decision.apply();
         send(ig_intr_md.ingress_port);
     }
